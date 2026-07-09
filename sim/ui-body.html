@@ -1,0 +1,103 @@
+<div class="wrap">
+  <header>
+    <div class="masthead">
+      <h1><span class="tick-glyph">▚</span> OPEN LATTICE</h1>
+      <span class="sub">Season 0 · “The Lattice Lives” · economy simulator for the argent open_lattice sketch</span>
+    </div>
+    <div class="goalbar">
+      <div class="row">
+        <span class="goal-label">Cooperative season goal — end with ≥ 25 agents and ≥ 25% land health</span>
+        <span class="goal-state" id="goalState">tick 0 / 3000</span>
+      </div>
+      <div class="track"><div id="goalFill" class="active"></div></div>
+    </div>
+    <div class="controls">
+      <button id="sc0">Glutton commons</button>
+      <button id="sc1">Open mix</button>
+      <button id="sc2">Cooperative</button>
+      <button id="sc3">Mix + world quota</button>
+      <span class="spacer"></span>
+      <button id="playBtn" class="play">▶ Run</button>
+      <button id="spd1">1×</button>
+      <button id="spd2">4×</button>
+      <button id="spd3">16×</button>
+      <button id="reseed">↻ Reseed</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="mapbox">
+      <canvas id="map" width="640" height="640"></canvas>
+      <div id="tip"></div>
+      <div class="maplegend">
+        <span><span class="swatch cellsw"></span>cell food (each cell = one UTXO)</span>
+        <span><span class="swatch blightsw"></span>blight</span>
+        <span><span class="swatch" style="background:var(--sp-glutton)"></span>Glutton</span>
+        <span><span class="swatch" style="background:var(--sp-steward)"></span>Steward</span>
+        <span><span class="swatch" style="background:var(--sp-nomad)"></span>Nomad</span>
+        <span><span class="swatch" style="background:var(--sp-sentinel)"></span>Sentinel</span>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="card">
+        <h2>World telemetry</h2>
+        <div class="tiles">
+          <div class="tile"><div class="k">Agents alive</div><div class="v" id="stPop">0</div></div>
+          <div class="tile"><div class="k">Land health</div><div class="v" id="stLand">0%</div></div>
+          <div class="tile"><div class="k">Biomass</div><div class="v" id="stBio">0</div></div>
+          <div class="tile"><div class="k">Actions / tick</div><div class="v" id="stAct">0</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Population by species</h2>
+        <div class="chartbox">
+          <canvas id="chart" width="640" height="300"></canvas>
+          <div id="ctip"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Species ledger</h2>
+        <table id="ledger">
+          <thead><tr><th>Species</th><th>Power</th><th>Pop</th><th>Gen</th><th>Shared</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Event feed</h2>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </div>
+  </main>
+
+  <div class="explainer">
+    <div class="card">
+      <p><b>What this is.</b> A tuning harness for <b>Open Lattice</b>, the cooperative on-chain game sketched in
+      <code>examples/open_lattice</code> of the argent repo. It runs the exact V0 interface — world objects
+      <code>Cell</code> and <code>Agent</code>, actions <code>Move · Harvest · Share · Reproduce · Die</code> —
+      as an off-chain simulation, so the game economy can be balanced before any covenant code is written.</p>
+      <div class="mapping">
+        <span class="l">one grid cell</span><span class="r">one Cell UTXO owning local physics (food, occupancy, quota)</span>
+        <span class="l">one creature</span><span class="r">one Agent UTXO — a player-authored contract behind a fixed AgentCapsule header</span>
+        <span class="l">one action</span><span class="r">one atomic transaction co-spending source cell + agent (+ target cell)</span>
+        <span class="l">actions / tick</span><span class="r">disjoint neighborhoods — parallel, contention-free confirmation on the DAG</span>
+        <span class="l">species</span><span class="r">a published strategy template anyone can fork and rejoin with</span>
+      </div>
+      <p><b>What the scenarios show.</b> <b>Glutton commons</b>: strip-mining strategies boom, desertify the world, and crash —
+      the season fails. <b>Open mix</b>: a minority of greedy templates still drags the commons down; cooperators survive
+      only in defended pockets. <b>Cooperative</b>: sharing is positive-sum (transfers arrive at 120%) and disciplined
+      harvesting keeps cells productive — the season is won. <b>Mix + world quota</b>: the same greedy population, but the
+      <b>Cell covenant physically refuses harvests below a floor</b>. No strategy can cheat it, greed is priced out by its
+      own upkeep, and the season is won — that is the argument for physics enforced by covenants rather than by trust.</p>
+      <p><b>Design levers found while tuning:</b> harvest power is a declared capability with metabolic cost
+      (upkeep scales with it); reproduction thresholds must stay below the hoard-decay ceiling; regrowth is logistic, so
+      overgrazing kills productivity and land recovers as a front from healthy edges; templates breed true — strategy
+      is a player’s committed contract, not a mutating genome.</p>
+    </div>
+  </div>
+</div>
+
+<script>

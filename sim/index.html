@@ -1,0 +1,1029 @@
+<title>Open Lattice — Season 0 Simulator</title>
+<style>
+  :root {
+    --page: #0a0d0b;
+    --panel: #141816;
+    --panel-2: #191e1b;
+    --ink: #eef2ee;
+    --ink-2: #a7b0a9;
+    --muted: #6e7770;
+    --line: #262b27;
+    --accent: #55d488;
+    --accent-dim: #2c5c41;
+    --critical: #d03b3b;
+    --warning: #fab219;
+    --sp-glutton: #d95926;
+    --sp-steward: #3987e5;
+    --sp-nomad: #c98500;
+    --sp-sentinel: #d55181;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  html { background: var(--page); }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--sans);
+    margin: 0;
+    padding: 0 20px 40px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+
+  header { padding: 26px 0 14px; }
+  .masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+  h1 {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h1 .tick-glyph { color: var(--accent); }
+  .sub { font-family: var(--mono); font-size: 12px; color: var(--ink-2); letter-spacing: 0.04em; }
+
+  .goalbar { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
+  .goalbar .row { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; justify-content: space-between; }
+  .goal-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
+  .goal-state { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+  .goal-state.won { color: var(--accent); }
+  .goal-state.failed { color: var(--critical); }
+  .track { margin-top: 8px; height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+  .track > div { height: 100%; width: 0%; background: var(--accent-dim); border-radius: 3px; }
+  .track > div.active { background: var(--accent); }
+
+  .controls { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls .spacer { flex: 1; }
+  button {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  button:hover { color: var(--ink); border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.on { color: var(--page); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  button.play { min-width: 84px; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 16px; margin-top: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  .mapbox { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; position: relative; }
+  .mapbox canvas { width: 100%; height: auto; display: block; border-radius: 3px; image-rendering: pixelated; }
+  .maplegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+  .maplegend .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  .maplegend .cellsw { border-radius: 2px; background: linear-gradient(90deg, #151a17, #4fd07f); width: 26px; }
+  .maplegend .blightsw { border-radius: 2px; background: #48201d; }
+  #tip {
+    position: absolute; pointer-events: none; display: none; z-index: 5;
+    background: #0d100e; border: 1px solid var(--line); border-radius: 5px;
+    padding: 7px 9px; font-family: var(--mono); font-size: 11px; line-height: 1.5;
+    color: var(--ink-2); white-space: nowrap;
+  }
+  #tip b { color: var(--ink); font-weight: 600; }
+
+  .rail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .card h2 {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+    margin: 0 0 10px;
+  }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { background: var(--panel-2); border-radius: 5px; padding: 9px 11px; }
+  .tile .k { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .tile .v { font-family: var(--mono); font-size: 21px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tile .v small { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+  .tile .v.good { color: var(--accent); }
+  .tile .v.bad { color: var(--critical); }
+
+  .chartbox { position: relative; }
+  .chartbox canvas { width: 100%; height: 150px; display: block; }
+  #ctip {
+    position: absolute; pointer-events: none; display: none; z-index: 5;
+    background: #0d100e; border: 1px solid var(--line); border-radius: 5px;
+    padding: 6px 9px; font-family: var(--mono); font-size: 11px; line-height: 1.55;
+    color: var(--ink-2); white-space: nowrap;
+  }
+  #ctip b { color: var(--ink); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  th {
+    text-align: right; font-weight: 500; font-size: 10px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); padding: 0 0 7px 8px;
+  }
+  th:first-child { text-align: left; padding-left: 0; }
+  td { text-align: right; padding: 4px 0 4px 8px; border-top: 1px solid var(--line); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  td:first-child { text-align: left; padding-left: 0; color: var(--ink); }
+  td .swatch { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+
+  .feed { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; }
+  .feed li { padding: 4px 0; border-top: 1px solid var(--line); color: var(--ink-2); display: flex; gap: 10px; }
+  .feed li:first-child { border-top: 0; }
+  .feed .t { color: var(--muted); min-width: 52px; }
+  .feed .blight { color: var(--critical); }
+  .feed .gen { color: var(--accent); }
+  .feed .end { color: var(--warning); }
+
+  .explainer { margin-top: 16px; }
+  .explainer .card { padding: 16px 18px; }
+  .explainer p { font-size: 13.5px; line-height: 1.65; color: var(--ink-2); max-width: 72ch; margin: 0 0 10px; }
+  .explainer p:last-child { margin-bottom: 0; }
+  .explainer b { color: var(--ink); font-weight: 600; }
+  .explainer code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--panel-2); padding: 1px 5px; border-radius: 3px; }
+  .mapping { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; font-family: var(--mono); font-size: 12px; margin: 12px 0; }
+  .mapping .l { color: var(--ink); }
+  .mapping .r { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { .track > div { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="masthead">
+      <h1><span class="tick-glyph">▚</span> OPEN LATTICE</h1>
+      <span class="sub">Season 0 · “The Lattice Lives” · economy simulator for the argent open_lattice sketch</span>
+    </div>
+    <div class="goalbar">
+      <div class="row">
+        <span class="goal-label">Cooperative season goal — end with ≥ 25 agents and ≥ 25% land health</span>
+        <span class="goal-state" id="goalState">tick 0 / 3000</span>
+      </div>
+      <div class="track"><div id="goalFill" class="active"></div></div>
+    </div>
+    <div class="controls">
+      <button id="sc0">Glutton commons</button>
+      <button id="sc1">Open mix</button>
+      <button id="sc2">Cooperative</button>
+      <button id="sc3">Mix + world quota</button>
+      <span class="spacer"></span>
+      <button id="playBtn" class="play">▶ Run</button>
+      <button id="spd1">1×</button>
+      <button id="spd2">4×</button>
+      <button id="spd3">16×</button>
+      <button id="reseed">↻ Reseed</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="mapbox">
+      <canvas id="map" width="640" height="640"></canvas>
+      <div id="tip"></div>
+      <div class="maplegend">
+        <span><span class="swatch cellsw"></span>cell food (each cell = one UTXO)</span>
+        <span><span class="swatch blightsw"></span>blight</span>
+        <span><span class="swatch" style="background:var(--sp-glutton)"></span>Glutton</span>
+        <span><span class="swatch" style="background:var(--sp-steward)"></span>Steward</span>
+        <span><span class="swatch" style="background:var(--sp-nomad)"></span>Nomad</span>
+        <span><span class="swatch" style="background:var(--sp-sentinel)"></span>Sentinel</span>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="card">
+        <h2>World telemetry</h2>
+        <div class="tiles">
+          <div class="tile"><div class="k">Agents alive</div><div class="v" id="stPop">0</div></div>
+          <div class="tile"><div class="k">Land health</div><div class="v" id="stLand">0%</div></div>
+          <div class="tile"><div class="k">Biomass</div><div class="v" id="stBio">0</div></div>
+          <div class="tile"><div class="k">Actions / tick</div><div class="v" id="stAct">0</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Population by species</h2>
+        <div class="chartbox">
+          <canvas id="chart" width="640" height="300"></canvas>
+          <div id="ctip"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Species ledger</h2>
+        <table id="ledger">
+          <thead><tr><th>Species</th><th>Power</th><th>Pop</th><th>Gen</th><th>Shared</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Event feed</h2>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </div>
+  </main>
+
+  <div class="explainer">
+    <div class="card">
+      <p><b>What this is.</b> A tuning harness for <b>Open Lattice</b>, the cooperative on-chain game sketched in
+      <code>examples/open_lattice</code> of the argent repo. It runs the exact V0 interface — world objects
+      <code>Cell</code> and <code>Agent</code>, actions <code>Move · Harvest · Share · Reproduce · Die</code> —
+      as an off-chain simulation, so the game economy can be balanced before any covenant code is written.</p>
+      <div class="mapping">
+        <span class="l">one grid cell</span><span class="r">one Cell UTXO owning local physics (food, occupancy, quota)</span>
+        <span class="l">one creature</span><span class="r">one Agent UTXO — a player-authored contract behind a fixed AgentCapsule header</span>
+        <span class="l">one action</span><span class="r">one atomic transaction co-spending source cell + agent (+ target cell)</span>
+        <span class="l">actions / tick</span><span class="r">disjoint neighborhoods — parallel, contention-free confirmation on the DAG</span>
+        <span class="l">species</span><span class="r">a published strategy template anyone can fork and rejoin with</span>
+      </div>
+      <p><b>What the scenarios show.</b> <b>Glutton commons</b>: strip-mining strategies boom, desertify the world, and crash —
+      the season fails. <b>Open mix</b>: a minority of greedy templates still drags the commons down; cooperators survive
+      only in defended pockets. <b>Cooperative</b>: sharing is positive-sum (transfers arrive at 120%) and disciplined
+      harvesting keeps cells productive — the season is won. <b>Mix + world quota</b>: the same greedy population, but the
+      <b>Cell covenant physically refuses harvests below a floor</b>. No strategy can cheat it, greed is priced out by its
+      own upkeep, and the season is won — that is the argument for physics enforced by covenants rather than by trust.</p>
+      <p><b>Design levers found while tuning:</b> harvest power is a declared capability with metabolic cost
+      (upkeep scales with it); reproduction thresholds must stay below the hoard-decay ceiling; regrowth is logistic, so
+      overgrazing kills productivity and land recovers as a front from healthy edges; templates breed true — strategy
+      is a player’s committed contract, not a mutating genome.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// Open Lattice — Season 0 "The Lattice Lives" simulation core.
+//
+// Faithful to the V0 interface in michaelsutton/argent
+// examples/open_lattice (branch portable-artifact):
+//   world objects: Cell, Agent
+//   actions: Move, Harvest, Share, Reproduce, Die
+//   adjacency: dx+dy == 1 (Von Neumann), one action = one atomic local
+//   transition touching source cell + agent (+ target cell / neighbor agent).
+//
+// Runs in node (economy tuning) and in the browser (map UI) unchanged.
+
+const DEFAULTS = {
+  width: 64,
+  height: 64,
+
+  // Cell physics — logistic regrowth: stripping a cell kills its productivity.
+  foodCap: 100,
+  foodRegenRate: 0.04,     // r in food += seed + r*food*(1 - food/cap)
+  foodSeed: 0.02,          // trickle so dead land eventually recovers
+  foodSpill: 0.06,         // regrowth front: depleted cells reseed from best neighbor
+  initialFoodMin: 40,
+  initialFoodMax: 80,
+  // World-enforced quota: cells refuse to be harvested below this level.
+  // 0 = pure commons (strategies self-police). This is covenant physics —
+  // the Cell contract enforces it, no strategy can cheat it.
+  worldHarvestFloor: 0,
+
+  // Agent physics — capability budget: harvest power is a declared capability
+  // in the agent's header, and upkeep scales with it. Greed pays a metabolic
+  // price; lean agents out-survive famine.
+  upkeepBase: 0.35,
+  upkeepPerPower: 0.045,   // upkeep = base + perPower * harvestPower
+  moveCost: 1,
+  energyCap: 200,
+  hoardCap: 120,           // energy above this decays (hoarding is lossy)
+  hoardDecay: 0.05,        // fraction of excess lost per tick
+  shareAmount: 10,
+  shareBonus: 1.2,         // transfers arrive at 120% — cooperation is positive-sum
+  shareTriggerSurplus: 90, // only share when own energy above this
+  shareTriggerNeedy: 45,   // neighbor counts as needy below this
+  reproEfficiency: 0.75,   // child energy = reproCost * efficiency
+  maxAge: 500,
+  deathMulch: 12,          // flat food deposited on death
+  deathRecycle: 0.5,       // plus fraction of remaining energy as food
+
+  // Blight (the cooperative pressure)
+  blightPeriod: 280,
+  blightRadius: 12,
+  blightDuration: 130,
+
+  seasonLength: 3000,
+  seasonMinPopulation: 25,
+  seasonMinLandHealth: 0.25, // avg cell food / cap required for a "thriving" season
+};
+
+// harvestPower is the declared capability (max energy taken per Harvest).
+// Upkeep scales with it, so a template's greed has a metabolic cost.
+const SPECIES = [
+  { id: 0, name: 'Glutton',  greed: 0.95, generosity: 0.00, wanderlust: 0.50, harvestPower: 10 },
+  { id: 1, name: 'Steward',  greed: 0.25, generosity: 0.80, wanderlust: 0.30, harvestPower: 5 },
+  { id: 2, name: 'Nomad',    greed: 0.55, generosity: 0.35, wanderlust: 0.90, harvestPower: 7 },
+  { id: 3, name: 'Sentinel', greed: 0.15, generosity: 0.50, wanderlust: 0.05, harvestPower: 4 },
+];
+
+// Deterministic PRNG so demo runs are reproducible.
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// Strategy thresholds derived from capsule params.
+// greed → how low an agent is willing to strip a cell, and how eagerly it breeds.
+// Logistic regrowth peaks at cap/2, so a floor near 50 farms sustainably and a
+// floor near 2 is pure overgrazing.
+// Repro thresholds must stay below the hoard-decay ceiling (~cap + net/decay),
+// or slow-earning strategies can never reach them and age out childless.
+function harvestFloor(cfg, greed) { return lerp(50, 2, greed); }
+function reproThreshold(cfg, greed) { return lerp(115, 85, greed); }
+
+function createWorld(opts = {}) {
+  const cfg = Object.assign({}, DEFAULTS, opts.config || {});
+  const rng = mulberry32(opts.seed == null ? 1337 : opts.seed);
+  const n = cfg.width * cfg.height;
+
+  const world = {
+    cfg,
+    rng,
+    tick: 0,
+    nextAgentId: 1,
+    food: new Float32Array(n),
+    blightUntil: new Int32Array(n),   // tick until which the cell is blighted
+    occupant: new Int32Array(n).fill(-1), // index into agents, -1 = empty
+    agents: [],                        // live agents, compacted each tick
+    events: [],                        // recent event log entries
+    stats: {
+      actionsThisTick: 0,
+      births: 0,
+      deaths: 0,
+      sharesTotal: 0,
+      energyShared: 0,
+      maxGeneration: 1,
+    },
+    // history of {tick, popBySpecies[], biomass} — caller may downsample
+    history: [],
+    ended: false,
+    endReason: null,
+  };
+
+  for (let i = 0; i < n; i++) {
+    world.food[i] = lerp(cfg.initialFoodMin, cfg.initialFoodMax, rng());
+  }
+
+  const mix = opts.mix || SPECIES.map((s) => ({ species: s.id, count: 30 }));
+  for (const m of mix) {
+    for (let k = 0; k < m.count; k++) spawnRandom(world, m.species);
+  }
+  recordHistory(world);
+  return world;
+}
+
+function idx(world, x, y) { return y * world.cfg.width + x; }
+
+function spawnRandom(world, speciesId) {
+  const { cfg, rng } = world;
+  for (let tries = 0; tries < 200; tries++) {
+    const x = Math.floor(rng() * cfg.width);
+    const y = Math.floor(rng() * cfg.height);
+    const i = idx(world, x, y);
+    if (world.occupant[i] === -1) {
+      const s = SPECIES[speciesId];
+      addAgent(world, {
+        x, y,
+        species: speciesId,
+        energy: 70,
+        generation: 1,
+        age: 0,
+        greed: s.greed,
+        generosity: s.generosity,
+        wanderlust: s.wanderlust,
+        harvestPower: s.harvestPower,
+      });
+      return true;
+    }
+  }
+  return false;
+}
+
+function addAgent(world, a) {
+  a.id = world.nextAgentId++;
+  a.alive = true;
+  world.agents.push(a);
+  a.idx = world.agents.length - 1;
+  world.occupant[idx(world, a.x, a.y)] = a.idx;
+  return a;
+}
+
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function neighborsOf(world, x, y) {
+  const out = [];
+  for (const [dx, dy] of DIRS) {
+    const nx = x + dx, ny = y + dy;
+    if (nx >= 0 && nx < world.cfg.width && ny >= 0 && ny < world.cfg.height) {
+      out.push([nx, ny]);
+    }
+  }
+  return out;
+}
+
+function pushEvent(world, kind, text) {
+  world.events.push({ tick: world.tick, kind, text });
+  if (world.events.length > 60) world.events.splice(0, world.events.length - 60);
+}
+
+function killAgent(world, a, cause) {
+  const { cfg } = world;
+  const i = idx(world, a.x, a.y);
+  a.alive = false;
+  world.occupant[i] = -1;
+  // Die recycles: corpse becomes cell food.
+  const mulch = cfg.deathMulch + Math.max(0, a.energy) * cfg.deathRecycle;
+  world.food[i] = Math.min(cfg.foodCap, world.food[i] + mulch);
+  world.stats.deaths++;
+  if (cause === 'starved' || cause === 'age') {
+    // routine deaths are frequent; only log occasionally to keep the feed readable
+    if (world.rng() < 0.08) {
+      pushEvent(world, 'death', `${SPECIES[a.species].name} #${a.id} (gen ${a.generation}) ${cause === 'age' ? 'died of old age' : 'starved'}`);
+    }
+  }
+}
+
+// One agent's strategy decision given its local neighborhood.
+// Returns an action object; the world applies physics.
+function decide(world, a) {
+  const { cfg, rng } = world;
+  const here = idx(world, a.x, a.y);
+  // Strategies perceive the effective floor: cells physically refuse harvests
+  // below the world quota, so there is no point trying.
+  const floor = Math.max(cfg.worldHarvestFloor, harvestFloor(cfg, a.greed));
+
+  // Share: generous agents feed a needy neighbor from surplus.
+  if (a.generosity > 0 && a.energy > cfg.shareTriggerSurplus) {
+    if (rng() < a.generosity) {
+      for (const [nx, ny] of neighborsOf(world, a.x, a.y)) {
+        const oi = world.occupant[idx(world, nx, ny)];
+        if (oi !== -1) {
+          const other = world.agents[oi];
+          if (other && other.alive && other.energy < cfg.shareTriggerNeedy) {
+            return { type: 'share', target: other };
+          }
+        }
+      }
+    }
+  }
+
+  // Reproduce: enough energy and an empty adjacent cell.
+  if (a.energy >= reproThreshold(cfg, a.greed)) {
+    const empties = neighborsOf(world, a.x, a.y)
+      .filter(([nx, ny]) => world.occupant[idx(world, nx, ny)] === -1);
+    if (empties.length > 0) {
+      return { type: 'reproduce', cell: empties[Math.floor(rng() * empties.length)] };
+    }
+  }
+
+  // Harvest if the local cell still has food above this agent's floor.
+  if (world.food[here] > floor + 0.5 && world.blightUntil[here] <= world.tick) {
+    return { type: 'harvest' };
+  }
+
+  // Cell is below this agent's floor. Low-wanderlust agents hold their ground
+  // and wait for regrowth (occupancy is how farmers defend a pasture); roamers
+  // abandon it and look for greener cells.
+  if (world.food[here] > 5 && rng() > a.wanderlust) {
+    return { type: 'idle' };
+  }
+
+  // Otherwise move toward the best adjacent empty cell (or wander).
+  const empties = neighborsOf(world, a.x, a.y)
+    .filter(([nx, ny]) => world.occupant[idx(world, nx, ny)] === -1);
+  if (empties.length > 0) {
+    if (rng() < a.wanderlust * 0.4) {
+      return { type: 'move', cell: empties[Math.floor(rng() * empties.length)] };
+    }
+    let best = empties[0], bestFood = -1;
+    for (const c of empties) {
+      const f = world.blightUntil[idx(world, c[0], c[1])] > world.tick ? 0 : world.food[idx(world, c[0], c[1])];
+      if (f > bestFood) { bestFood = f; best = c; }
+    }
+    return { type: 'move', cell: best };
+  }
+
+  // Boxed in: scrape whatever remains.
+  if (world.food[here] > 0 && world.blightUntil[here] <= world.tick) {
+    return { type: 'harvest' };
+  }
+  return { type: 'idle' };
+}
+
+function applyAction(world, a, action) {
+  const { cfg, rng } = world;
+  const here = idx(world, a.x, a.y);
+  switch (action.type) {
+    case 'harvest': {
+      // Skim down to this strategy's floor, never below: harvest discipline
+      // is the strategy, the floor is where it stops grazing. The world quota
+      // (cell-enforced physics) binds regardless of strategy.
+      const floor = Math.max(cfg.worldHarvestFloor, harvestFloor(cfg, a.greed));
+      const take = Math.max(0, Math.min(a.harvestPower, world.food[here] - floor));
+      world.food[here] -= take;
+      a.energy = Math.min(cfg.energyCap, a.energy + take);
+      return take > 0;
+    }
+    case 'move': {
+      const [nx, ny] = action.cell;
+      const ni = idx(world, nx, ny);
+      if (world.occupant[ni] !== -1) return false; // lost the race for the cell
+      world.occupant[here] = -1;
+      a.x = nx; a.y = ny;
+      world.occupant[ni] = a.idx;
+      a.energy -= cfg.moveCost;
+      return true;
+    }
+    case 'share': {
+      const other = action.target;
+      if (!other.alive) return false;
+      const amt = Math.min(cfg.shareAmount, a.energy - 1);
+      if (amt <= 0) return false;
+      a.energy -= amt;
+      other.energy = Math.min(cfg.energyCap, other.energy + amt * cfg.shareBonus);
+      world.stats.sharesTotal++;
+      world.stats.energyShared += amt;
+      a.shared = (a.shared || 0) + amt;
+      return true;
+    }
+    case 'reproduce': {
+      const [nx, ny] = action.cell;
+      const ni = idx(world, nx, ny);
+      if (world.occupant[ni] !== -1) return false;
+      const cost = reproThreshold(cfg, a.greed) * 0.6;
+      a.energy -= cost;
+      // A descendant carries the parent's template exactly (per the sketch:
+      // Reproduce spawns a copy of your contract). Strategy traits are the
+      // player's fixed commitment, not a mutating genome.
+      const child = addAgent(world, {
+        x: nx, y: ny,
+        species: a.species,
+        energy: cost * cfg.reproEfficiency,
+        generation: a.generation + 1,
+        age: 0,
+        greed: a.greed,
+        generosity: a.generosity,
+        wanderlust: a.wanderlust,
+        harvestPower: a.harvestPower,
+      });
+      world.stats.births++;
+      if (child.generation > world.stats.maxGeneration) {
+        world.stats.maxGeneration = child.generation;
+        pushEvent(world, 'gen', `${SPECIES[a.species].name} lineage reached generation ${child.generation}`);
+      }
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+function step(world) {
+  const { cfg, rng } = world;
+  if (world.ended) return;
+  world.tick++;
+  world.stats.actionsThisTick = 0;
+
+  // Blight event: a region's food is wiped and regrowth suppressed.
+  if (world.tick % cfg.blightPeriod === 0) {
+    const cx = Math.floor(rng() * cfg.width);
+    const cy = Math.floor(rng() * cfg.height);
+    for (let y = Math.max(0, cy - cfg.blightRadius); y <= Math.min(cfg.height - 1, cy + cfg.blightRadius); y++) {
+      for (let x = Math.max(0, cx - cfg.blightRadius); x <= Math.min(cfg.width - 1, cx + cfg.blightRadius); x++) {
+        const dx = x - cx, dy = y - cy;
+        if (dx * dx + dy * dy <= cfg.blightRadius * cfg.blightRadius) {
+          const i = idx(world, x, y);
+          world.food[i] = 0;
+          world.blightUntil[i] = world.tick + cfg.blightDuration;
+        }
+      }
+    }
+    world.lastBlight = { x: cx, y: cy, tick: world.tick };
+    pushEvent(world, 'blight', `Blight struck (${cx}, ${cy}) — radius ${cfg.blightRadius}`);
+  }
+
+  // Cell food regen (suppressed while blighted). Logistic: overgrazed land is
+  // unproductive; depleted cells reseed slowly from their best neighbor so
+  // recovery spreads as a front instead of popping up uniformly.
+  const n = cfg.width * cfg.height;
+  const W = cfg.width;
+  for (let i = 0; i < n; i++) {
+    if (world.blightUntil[i] > world.tick) continue;
+    let f = world.food[i];
+    if (f >= cfg.foodCap) continue;
+    let growth = cfg.foodSeed + cfg.foodRegenRate * f * (1 - f / cfg.foodCap);
+    if (f < 5) {
+      const x = i % W, y = (i / W) | 0;
+      let best = 0;
+      if (x > 0 && world.food[i - 1] > best) best = world.food[i - 1];
+      if (x < W - 1 && world.food[i + 1] > best) best = world.food[i + 1];
+      if (y > 0 && world.food[i - W] > best) best = world.food[i - W];
+      if (y < cfg.height - 1 && world.food[i + W] > best) best = world.food[i + W];
+      growth += cfg.foodSpill * (best / cfg.foodCap);
+    }
+    world.food[i] = Math.min(cfg.foodCap, f + growth);
+  }
+
+  // Agents act in shuffled order (stand-in for DAG confirmation order).
+  const order = world.agents.map((_, i) => i).filter((i) => world.agents[i].alive);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+
+  for (const ai of order) {
+    const a = world.agents[ai];
+    if (!a.alive) continue;
+    a.age++;
+    a.energy -= cfg.upkeepBase + cfg.upkeepPerPower * a.harvestPower;
+    if (a.energy > cfg.hoardCap) {
+      a.energy -= (a.energy - cfg.hoardCap) * cfg.hoardDecay;
+    }
+    if (a.energy <= 0) { killAgent(world, a, 'starved'); continue; }
+    if (a.age > cfg.maxAge) { killAgent(world, a, 'age'); continue; }
+
+    const action = decide(world, a);
+    if (applyAction(world, a, action)) world.stats.actionsThisTick++;
+    if (a.alive && a.energy <= 0) killAgent(world, a, 'starved');
+  }
+
+  // Compact the agent array and rebuild occupancy indexes.
+  if (world.stats.deaths > 0 && world.tick % 20 === 0) compact(world);
+
+  recordHistory(world);
+
+  const pop = world.agents.reduce((c, a) => c + (a.alive ? 1 : 0), 0);
+  if (pop === 0) {
+    world.ended = true;
+    world.endReason = `world died at tick ${world.tick}`;
+    pushEvent(world, 'end', `The lattice died at tick ${world.tick}`);
+  } else if (world.tick >= cfg.seasonLength) {
+    world.ended = true;
+    const health = landHealth(world);
+    const alive = pop >= cfg.seasonMinPopulation;
+    const thriving = health >= cfg.seasonMinLandHealth;
+    world.endReason = alive && thriving
+      ? `season won — population ${pop}, land health ${(health * 100).toFixed(0)}%`
+      : `season failed — population ${pop}, land health ${(health * 100).toFixed(0)}% (need ${cfg.seasonMinPopulation}+ agents and ${(cfg.seasonMinLandHealth * 100).toFixed(0)}%+ land)`;
+    pushEvent(world, 'end', world.endReason);
+  }
+}
+
+function landHealth(world) {
+  let total = 0;
+  for (let i = 0; i < world.food.length; i++) total += world.food[i];
+  return total / (world.food.length * world.cfg.foodCap);
+}
+
+function compact(world) {
+  world.agents = world.agents.filter((a) => a.alive);
+  world.occupant.fill(-1);
+  for (let i = 0; i < world.agents.length; i++) {
+    const a = world.agents[i];
+    a.idx = i;
+    world.occupant[idx(world, a.x, a.y)] = i;
+  }
+}
+
+function recordHistory(world) {
+  if (world.tick % 10 !== 0 && world.tick !== 0) return;
+  const popBySpecies = SPECIES.map(() => 0);
+  let biomass = 0;
+  for (const a of world.agents) {
+    if (!a.alive) continue;
+    popBySpecies[a.species]++;
+    biomass += a.energy;
+  }
+  world.history.push({ tick: world.tick, popBySpecies, biomass: Math.round(biomass) });
+}
+
+function summarize(world) {
+  const popBySpecies = SPECIES.map(() => 0);
+  const sharedBySpecies = SPECIES.map(() => 0);
+  const maxGenBySpecies = SPECIES.map(() => 0);
+  let biomass = 0;
+  for (const a of world.agents) {
+    if (!a.alive) continue;
+    popBySpecies[a.species]++;
+    biomass += a.energy;
+    sharedBySpecies[a.species] += a.shared || 0;
+    if (a.generation > maxGenBySpecies[a.species]) maxGenBySpecies[a.species] = a.generation;
+  }
+  return {
+    tick: world.tick,
+    population: popBySpecies.reduce((a, b) => a + b, 0),
+    popBySpecies,
+    sharedBySpecies: sharedBySpecies.map(Math.round),
+    maxGenBySpecies,
+    biomass: Math.round(biomass),
+    landHealth: landHealth(world),
+    births: world.stats.births,
+    deaths: world.stats.deaths,
+    sharesTotal: world.stats.sharesTotal,
+    ended: world.ended,
+    endReason: world.endReason,
+  };
+}
+
+const OpenLattice = { DEFAULTS, SPECIES, createWorld, step, summarize, landHealth, mulberry32 };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = OpenLattice;
+if (typeof window !== 'undefined') window.OpenLattice = OpenLattice;
+
+const L = window.OpenLattice;
+const COLORS = ['#d95926', '#3987e5', '#c98500', '#d55181']; // by species id, CVD-validated
+const RAMP_LO = [21, 26, 23], RAMP_HI = [79, 208, 127];
+const BLIGHT = [58, 28, 25];
+
+const SCENARIOS = [
+  { name: 'Glutton commons', mix: [{ species: 0, count: 120 }], config: {} },
+  { name: 'Open mix',
+    mix: [{ species: 0, count: 30 }, { species: 1, count: 30 }, { species: 2, count: 30 }, { species: 3, count: 30 }],
+    config: {} },
+  { name: 'Cooperative',
+    mix: [{ species: 1, count: 70 }, { species: 3, count: 40 }, { species: 2, count: 10 }],
+    config: {} },
+  { name: 'Mix + world quota',
+    mix: [{ species: 0, count: 30 }, { species: 1, count: 30 }, { species: 2, count: 30 }, { species: 3, count: 30 }],
+    config: { worldHarvestFloor: 20 } },
+];
+
+let scenario = 1;
+let seed = 7;
+let world = null;
+let playing = false;
+let speed = 4;
+
+const $ = (id) => document.getElementById(id);
+const map = $('map'), mctx = map.getContext('2d');
+const chart = $('chart'), cctx = chart.getContext('2d');
+const scBtns = [$('sc0'), $('sc1'), $('sc2'), $('sc3')];
+const spdBtns = { 1: $('spd1'), 4: $('spd2'), 16: $('spd3') };
+
+function reset() {
+  const sc = SCENARIOS[scenario];
+  world = L.createWorld({ seed, mix: sc.mix, config: sc.config });
+  scBtns.forEach((b, i) => b.classList.toggle('on', i === scenario));
+  renderAll();
+}
+
+function setPlaying(p) {
+  playing = p;
+  $('playBtn').textContent = playing ? '❚❚ Pause' : (world && world.ended ? '↻ Replay' : '▶ Run');
+}
+
+scBtns.forEach((b, i) => b.addEventListener('click', () => { scenario = i; reset(); setPlaying(true); }));
+$('playBtn').addEventListener('click', () => {
+  if (world.ended) { reset(); setPlaying(true); return; }
+  setPlaying(!playing);
+});
+Object.entries(spdBtns).forEach(([s, b]) => b.addEventListener('click', () => {
+  speed = +s;
+  Object.values(spdBtns).forEach((x) => x.classList.remove('on'));
+  b.classList.add('on');
+}));
+$('reseed').addEventListener('click', () => { seed = (seed * 16807 + 11) % 2147483647; reset(); setPlaying(true); });
+
+// ---- Map rendering ----
+function renderMap() {
+  const { cfg } = world;
+  const cs = map.width / cfg.width;
+  for (let y = 0; y < cfg.height; y++) {
+    for (let x = 0; x < cfg.width; x++) {
+      const i = y * cfg.width + x;
+      let r, g, b;
+      if (world.blightUntil[i] > world.tick) {
+        [r, g, b] = BLIGHT;
+      } else {
+        const t = Math.min(1, world.food[i] / cfg.foodCap);
+        r = RAMP_LO[0] + (RAMP_HI[0] - RAMP_LO[0]) * t;
+        g = RAMP_LO[1] + (RAMP_HI[1] - RAMP_LO[1]) * t;
+        b = RAMP_LO[2] + (RAMP_HI[2] - RAMP_LO[2]) * t;
+      }
+      mctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+      mctx.fillRect(x * cs, y * cs, cs, cs);
+    }
+  }
+  for (const a of world.agents) {
+    if (!a.alive) continue;
+    mctx.beginPath();
+    mctx.arc(a.x * cs + cs / 2, a.y * cs + cs / 2, cs * 0.36, 0, Math.PI * 2);
+    mctx.fillStyle = COLORS[a.species];
+    mctx.fill();
+    mctx.lineWidth = 1.5;
+    mctx.strokeStyle = '#0a0d0b';
+    mctx.stroke();
+  }
+}
+
+// Map hover tooltip: inspect one cell UTXO.
+const tip = $('tip');
+map.addEventListener('mousemove', (e) => {
+  const r = map.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * world.cfg.width);
+  const y = Math.floor((e.clientY - r.top) / r.height * world.cfg.height);
+  if (x < 0 || y < 0 || x >= world.cfg.width || y >= world.cfg.height) { tip.style.display = 'none'; return; }
+  const i = y * world.cfg.width + x;
+  const blighted = world.blightUntil[i] > world.tick;
+  let html = `<b>cell (${x}, ${y})</b><br>food ${world.food[i].toFixed(1)}${blighted ? ' · <b style="color:var(--critical)">blighted</b>' : ''}`;
+  const oi = world.occupant[i];
+  if (oi !== -1 && world.agents[oi] && world.agents[oi].alive) {
+    const a = world.agents[oi];
+    html += `<br><b>${L.SPECIES[a.species].name} #${a.id}</b><br>energy ${a.energy.toFixed(0)} · gen ${a.generation} · age ${a.age}`;
+  }
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  const bx = e.clientX - r.left, by = e.clientY - r.top;
+  tip.style.left = Math.min(bx + 14, r.width - 150) + 'px';
+  tip.style.top = (by + 14) + 'px';
+});
+map.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+
+// ---- Population chart ----
+const PAD = { l: 56, r: 96, t: 12, b: 26 };
+function chartScales() {
+  const w = chart.width, h = chart.height;
+  let maxY = 10;
+  for (const s of world.history) for (const p of s.popBySpecies) if (p > maxY) maxY = p;
+  maxY = Math.ceil(maxY / 500) * 500 || 10;
+  const xOf = (t) => PAD.l + (w - PAD.l - PAD.r) * (t / world.cfg.seasonLength);
+  const yOf = (v) => h - PAD.b - (h - PAD.b - PAD.t) * (v / maxY);
+  return { w, h, maxY, xOf, yOf };
+}
+
+function renderChart(hoverIdx) {
+  const { w, h, maxY, xOf, yOf } = chartScales();
+  cctx.clearRect(0, 0, w, h);
+  cctx.font = '17px ui-monospace, monospace';
+
+  // recessive grid: 3 horizontal hairlines + baseline
+  cctx.strokeStyle = '#262b27';
+  cctx.lineWidth = 1;
+  for (const f of [0.5, 1]) {
+    const v = maxY * f;
+    cctx.beginPath(); cctx.moveTo(PAD.l, yOf(v)); cctx.lineTo(w - PAD.r, yOf(v)); cctx.stroke();
+    cctx.fillStyle = '#6e7770';
+    cctx.textAlign = 'right';
+    cctx.fillText(v >= 1000 ? (v / 1000) + 'k' : v, PAD.l - 8, yOf(v) + 6);
+  }
+  cctx.strokeStyle = '#383e39';
+  cctx.beginPath(); cctx.moveTo(PAD.l, yOf(0)); cctx.lineTo(w - PAD.r, yOf(0)); cctx.stroke();
+  cctx.fillStyle = '#6e7770';
+  cctx.textAlign = 'right';
+  cctx.fillText('0', PAD.l - 8, yOf(0) + 6);
+  cctx.textAlign = 'center';
+  cctx.fillText('tick ' + world.tick, (PAD.l + w - PAD.r) / 2, h - 2);
+
+  // one line per living-or-ever-living species
+  const hist = world.history;
+  if (hist.length < 2) return;
+  const present = [0, 1, 2, 3].filter((s) => hist.some((p) => p.popBySpecies[s] > 0));
+  const ends = [];
+  for (const s of present) {
+    cctx.strokeStyle = COLORS[s];
+    cctx.lineWidth = 4;
+    cctx.lineJoin = 'round';
+    cctx.beginPath();
+    for (let k = 0; k < hist.length; k++) {
+      const px = xOf(hist[k].tick), py = yOf(hist[k].popBySpecies[s]);
+      if (k === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
+    }
+    cctx.stroke();
+    const last = hist[hist.length - 1];
+    ends.push({ s, x: xOf(last.tick), y: yOf(last.popBySpecies[s]) });
+  }
+
+  // direct labels at line ends: nudge apart downward, then shift the stack
+  // back up if it overflows the baseline
+  const SEP = 20, top = PAD.t + 10, bottom = h - PAD.b - 4;
+  ends.sort((a, b) => a.y - b.y);
+  for (let k = 0; k < ends.length; k++) {
+    ends[k].ly = Math.max(top, Math.min(bottom, ends[k].y));
+    if (k > 0 && ends[k].ly - ends[k - 1].ly < SEP) ends[k].ly = ends[k - 1].ly + SEP;
+  }
+  if (ends.length && ends[ends.length - 1].ly > bottom) {
+    const shift = ends[ends.length - 1].ly - bottom;
+    for (const e of ends) e.ly = Math.max(top, e.ly - shift);
+    for (let k = 1; k < ends.length; k++) {
+      if (ends[k].ly - ends[k - 1].ly < SEP) ends[k].ly = ends[k - 1].ly + SEP;
+    }
+  }
+  cctx.textAlign = 'left';
+  for (const e of ends) {
+    cctx.fillStyle = COLORS[e.s];
+    cctx.fillText(L.SPECIES[e.s].name, w - PAD.r + 10, e.ly + 6);
+  }
+
+  // crosshair
+  if (hoverIdx != null && hist[hoverIdx]) {
+    const hx = xOf(hist[hoverIdx].tick);
+    cctx.strokeStyle = '#6e7770';
+    cctx.lineWidth = 1;
+    cctx.setLineDash([6, 6]);
+    cctx.beginPath(); cctx.moveTo(hx, PAD.t); cctx.lineTo(hx, h - PAD.b); cctx.stroke();
+    cctx.setLineDash([]);
+    for (const s of present) {
+      cctx.beginPath();
+      cctx.arc(hx, yOf(hist[hoverIdx].popBySpecies[s]), 7, 0, Math.PI * 2);
+      cctx.fillStyle = COLORS[s];
+      cctx.fill();
+      cctx.lineWidth = 3;
+      cctx.strokeStyle = '#141816';
+      cctx.stroke();
+    }
+  }
+}
+
+const ctip = $('ctip');
+let hoverIdx = null;
+chart.addEventListener('mousemove', (e) => {
+  const r = chart.getBoundingClientRect();
+  const t = (e.clientX - r.left) / r.width * chart.width;
+  const { xOf } = chartScales();
+  let best = null, bestD = 1e9;
+  for (let k = 0; k < world.history.length; k++) {
+    const d = Math.abs(xOf(world.history[k].tick) - t);
+    if (d < bestD) { bestD = d; best = k; }
+  }
+  hoverIdx = best;
+  if (best != null) {
+    const hp = world.history[best];
+    let html = `<b>tick ${hp.tick}</b>`;
+    [0, 1, 2, 3].forEach((s) => {
+      if (hp.popBySpecies[s] > 0 || world.history.some((p) => p.popBySpecies[s] > 0)) {
+        html += `<br><span style="color:${COLORS[s]}">●</span> ${L.SPECIES[s].name} <b>${hp.popBySpecies[s]}</b>`;
+      }
+    });
+    ctip.innerHTML = html;
+    ctip.style.display = 'block';
+    const bx = e.clientX - r.left;
+    ctip.style.left = Math.min(bx + 12, r.width - 130) + 'px';
+    ctip.style.top = '6px';
+  }
+  renderChart(hoverIdx);
+});
+chart.addEventListener('mouseleave', () => { hoverIdx = null; ctip.style.display = 'none'; renderChart(null); });
+
+// ---- Telemetry, ledger, feed, goal ----
+function renderPanels() {
+  const s = L.summarize(world);
+  $('stPop').textContent = s.population;
+  const landPct = s.landHealth * 100;
+  const land = $('stLand');
+  land.textContent = landPct.toFixed(0) + '%';
+  land.className = 'v ' + (landPct >= 25 ? 'good' : 'bad');
+  $('stBio').textContent = s.biomass >= 10000 ? (s.biomass / 1000).toFixed(0) + 'k' : s.biomass;
+  $('stAct').textContent = world.stats.actionsThisTick;
+
+  const tbody = $('ledger').querySelector('tbody');
+  tbody.innerHTML = L.SPECIES.map((sp) =>
+    `<tr><td><span class="swatch" style="background:${COLORS[sp.id]}"></span>${sp.name}</td>` +
+    `<td>${sp.harvestPower}</td><td>${s.popBySpecies[sp.id]}</td>` +
+    `<td>${s.maxGenBySpecies[sp.id] || '—'}</td><td>${s.sharedBySpecies[sp.id]}</td></tr>`
+  ).join('');
+
+  $('feed').innerHTML = world.events.slice(-8).reverse().map((ev) =>
+    `<li><span class="t">t=${ev.tick}</span><span class="${ev.kind}">${ev.text}</span></li>`
+  ).join('');
+
+  const fill = $('goalFill');
+  fill.style.width = Math.min(100, world.tick / world.cfg.seasonLength * 100) + '%';
+  const gs = $('goalState');
+  if (world.ended) {
+    gs.textContent = world.endReason;
+    const won = world.endReason.startsWith('season won');
+    gs.className = 'goal-state ' + (won ? 'won' : 'failed');
+    fill.className = won ? 'active' : '';
+    if (!won) fill.style.background = 'var(--critical)';
+  } else {
+    gs.textContent = `tick ${world.tick} / ${world.cfg.seasonLength} · ${s.population} agents · land ${landPct.toFixed(0)}%`;
+    gs.className = 'goal-state';
+    fill.className = 'active';
+    fill.style.background = '';
+  }
+}
+
+function renderAll() {
+  renderMap();
+  renderChart(hoverIdx);
+  renderPanels();
+}
+
+// ---- Main loop ----
+function frame() {
+  if (playing && !world.ended) {
+    for (let k = 0; k < speed && !world.ended; k++) L.step(world);
+    if (world.ended) setPlaying(false);
+    renderAll();
+  }
+  requestAnimationFrame(frame);
+}
+
+spdBtns[4].classList.add('on');
+reset();
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);
+requestAnimationFrame(frame);
+</script>
