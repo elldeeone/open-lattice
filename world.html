@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Lattice — Live World Replay (testnet-10)</title>
+<style>
+  :root {
+    --page: #0a0d0b;
+    --panel: #141816;
+    --panel-2: #191e1b;
+    --ink: #eef2ee;
+    --ink-2: #a7b0a9;
+    --muted: #6e7770;
+    --line: #262b27;
+    --accent: #55d488;
+    --critical: #d03b3b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  html { background: var(--page); }
+  body { background: var(--page); color: var(--ink); font-family: var(--sans); margin: 0; padding: 0 20px 40px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+
+  header { padding: 26px 0 14px; }
+  .masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+  h1 { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: 0.14em; margin: 0; text-wrap: balance; }
+  h1 .glyph { color: var(--accent); }
+  .sub { font-family: var(--mono); font-size: 12px; color: var(--ink-2); letter-spacing: 0.04em; }
+  .worldline { margin-top: 10px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; }
+  .worldline a { color: var(--accent); text-decoration: none; }
+  .worldline a:hover { text-decoration: underline; }
+
+  .controls { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls .spacer { flex: 1; }
+  .progress { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+  button {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.03em; color: var(--ink-2);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer;
+  }
+  button:hover { color: var(--ink); border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.on { color: var(--page); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  button.play { min-width: 92px; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; margin-top: 16px; }
+  @media (max-width: 880px) { main { grid-template-columns: 1fr; } }
+
+  .mapbox { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .mapbox canvas { width: 100%; height: auto; display: block; border-radius: 3px; }
+  .maplegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+  .maplegend .cellsw { display: inline-block; width: 26px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, #151a17, #4fd07f); margin-right: 5px; vertical-align: -1px; }
+
+  .rail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .card h2 { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; }
+  td { padding: 5px 0 5px 8px; border-top: 1px solid var(--line); color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; }
+  td:first-child { text-align: left; padding-left: 0; color: var(--ink); }
+  tr:first-child td { border-top: 0; }
+  .chip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+
+  .feed { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; max-height: 300px; overflow-y: auto; }
+  .feed li { padding: 4px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .feed li:first-child { border-top: 0; }
+  .feed li.new { color: var(--ink); }
+  .feed .r { color: var(--muted); }
+  .feed a { color: var(--accent); text-decoration: none; }
+  .feed a:hover { text-decoration: underline; }
+
+  .explainer { margin-top: 16px; }
+  .explainer .card { padding: 16px 18px; }
+  .explainer p { font-size: 13.5px; line-height: 1.65; color: var(--ink-2); max-width: 72ch; margin: 0 0 10px; }
+  .explainer p:last-child { margin-bottom: 0; }
+  .explainer b { color: var(--ink); font-weight: 600; }
+  .explainer code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--panel-2); padding: 1px 5px; border-radius: 3px; }
+  .explainer a { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) { .flash { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="masthead">
+      <h1><span class="glyph">▚</span> OPEN LATTICE · LIVE WORLD</h1>
+      <span class="sub">a real covenant world on Kaspa testnet-10 — every event below is a mined transaction</span>
+    </div>
+    <div class="worldline" id="worldline"></div>
+    <div class="controls">
+      <button id="playBtn" class="play">▶ Replay</button>
+      <button id="spd1">1×</button>
+      <button id="spd2">3×</button>
+      <button id="spd3">end</button>
+      <button id="restart">⟲ Restart</button>
+      <span class="spacer"></span>
+      <span class="progress" id="progress"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="mapbox">
+      <canvas id="map" width="1024" height="1024"></canvas>
+      <div class="maplegend">
+        <span><span class="cellsw"></span>cell food (each cell = one covenant UTXO)</span>
+        <span id="legendAgents"></span>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="card">
+        <h2>Agents</h2>
+        <table id="roster"><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Transaction feed</h2>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </div>
+  </main>
+
+  <div class="explainer">
+    <div class="card">
+      <p><b>What you're watching.</b> An 8×8 world where every cell is a covenant UTXO on Kaspa
+      testnet-10, minted in a single genesis transaction under one world covenant id. The six agents are
+      independently deployed contracts that joined the world and play by <b>cell-enforced physics</b>:
+      harvesting is refused below a quota floor, so agents migrate when they exhaust a cell. Each event in
+      the feed links to the real mined transaction. Each round's six actions touch disjoint neighborhoods and
+      were submitted <b>concurrently</b> — accepted together in ~43&nbsp;ms, because there is no global state
+      object to contend on.</p>
+      <p>The world was built with <a href="https://github.com/michaelsutton/argent">Argent</a>, an actor
+      language for Kaspa covenants. Game design &amp; economy tuning: <a href="./">the Season&nbsp;0
+      simulator</a>. Code: <a href="https://github.com/elldeeone/argent-playground/tree/open-lattice-season0">open-lattice-season0</a>
+      (including <code>cargo run --bin play</code> — a client where your keystrokes become transactions in
+      this world).</p>
+    </div>
+  </div>
+</div>
+
+<script id="worldlog" type="application/json">{"agents":[{"covid":"c11b5a8c42939465034b96a7c2f26d3fe3288829a70de83366fb99ec615b3985","energy":85,"id":1,"x":1,"y":2},{"covid":"1159e2c55f5c680ecebe471b0e49426d43cef64e5339e5ebd8782a389bf2d5a0","energy":85,"id":2,"x":5,"y":1},{"covid":"c199ace861795301b230db8f53ced20007d0fb96578385753eceb81c61c416f1","energy":85,"id":3,"x":1,"y":7},{"covid":"fa1f5b8f0b4176e3d67fdf6f589460c99ff45cdcdd6daf0887a9064de50b95c1","energy":85,"id":4,"x":6,"y":7},{"covid":"d95527bf44b0e6c69cb7c2414d6f4e11371fc9c48ed0ba471801ea7b012ab25e","energy":85,"id":5,"x":3,"y":5},{"covid":"90ff191d9b563404ebe36e9c59487402399649efa4d14b58a3c1eb7fd4fb3e89","energy":85,"id":6,"x":3,"y":2}],"cells":[{"food":30,"occupant":null,"x":0,"y":0},{"food":37,"occupant":null,"x":1,"y":0},{"food":44,"occupant":null,"x":2,"y":0},{"food":51,"occupant":null,"x":3,"y":0},{"food":58,"occupant":null,"x":4,"y":0},{"food":65,"occupant":null,"x":5,"y":0},{"food":72,"occupant":null,"x":6,"y":0},{"food":79,"occupant":null,"x":7,"y":0},{"food":43,"occupant":null,"x":0,"y":1},{"food":26,"occupant":null,"x":1,"y":1},{"food":57,"occupant":null,"x":2,"y":1},{"food":64,"occupant":null,"x":3,"y":1},{"food":71,"occupant":null,"x":4,"y":1},{"food":30,"occupant":2,"x":5,"y":1},{"food":27,"occupant":null,"x":6,"y":1},{"food":42,"occupant":null,"x":7,"y":1},{"food":56,"occupant":null,"x":0,"y":2},{"food":31,"occupant":1,"x":1,"y":2},{"food":70,"occupant":null,"x":2,"y":2},{"food":29,"occupant":6,"x":3,"y":2},{"food":26,"occupant":null,"x":4,"y":2},{"food":41,"occupant":null,"x":5,"y":2},{"food":48,"occupant":null,"x":6,"y":2},{"food":55,"occupant":null,"x":7,"y":2},{"food":69,"occupant":null,"x":0,"y":3},{"food":76,"occupant":null,"x":1,"y":3},{"food":33,"occupant":null,"x":2,"y":3},{"food":40,"occupant":null,"x":3,"y":3},{"food":47,"occupant":null,"x":4,"y":3},{"food":54,"occupant":null,"x":5,"y":3},{"food":61,"occupant":null,"x":6,"y":3},{"food":68,"occupant":null,"x":7,"y":3},{"food":32,"occupant":null,"x":0,"y":4},{"food":39,"occupant":null,"x":1,"y":4},{"food":46,"occupant":null,"x":2,"y":4},{"food":21,"occupant":null,"x":3,"y":4},{"food":60,"occupant":null,"x":4,"y":4},{"food":67,"occupant":null,"x":5,"y":4},{"food":74,"occupant":null,"x":6,"y":4},{"food":31,"occupant":null,"x":7,"y":4},{"food":45,"occupant":null,"x":0,"y":5},{"food":52,"occupant":null,"x":1,"y":5},{"food":59,"occupant":null,"x":2,"y":5},{"food":42,"occupant":5,"x":3,"y":5},{"food":73,"occupant":null,"x":4,"y":5},{"food":30,"occupant":null,"x":5,"y":5},{"food":37,"occupant":null,"x":6,"y":5},{"food":44,"occupant":null,"x":7,"y":5},{"food":58,"occupant":null,"x":0,"y":6},{"food":25,"occupant":null,"x":1,"y":6},{"food":72,"occupant":null,"x":2,"y":6},{"food":79,"occupant":null,"x":3,"y":6},{"food":36,"occupant":null,"x":4,"y":6},{"food":43,"occupant":null,"x":5,"y":6},{"food":26,"occupant":null,"x":6,"y":6},{"food":57,"occupant":null,"x":7,"y":6},{"food":71,"occupant":null,"x":0,"y":7},{"food":62,"occupant":3,"x":1,"y":7},{"food":35,"occupant":null,"x":2,"y":7},{"food":42,"occupant":null,"x":3,"y":7},{"food":49,"occupant":null,"x":4,"y":7},{"food":56,"occupant":null,"x":5,"y":7},{"food":31,"occupant":4,"x":6,"y":7},{"food":70,"occupant":null,"x":7,"y":7}],"events":[{"agent":1,"amount":8,"desc":"harvest 8 at (1,1)","energy_after":38,"food_after":42,"from":{"x":1,"y":1},"kind":"harvest","round":1,"to":null,"txid":"cfdf65ea2cb7bc46a86bbc8e5437212d7bda04213288c94bc6ee275e0662e6bd"},{"agent":2,"amount":8,"desc":"harvest 8 at (6,1)","energy_after":38,"food_after":27,"from":{"x":6,"y":1},"kind":"harvest","round":1,"to":null,"txid":"3441fe0d3ce67ea654be2657680962278ff3bcd0e6ce3d1d1b1d9e0652c92ac8"},{"agent":3,"amount":8,"desc":"harvest 8 at (1,6)","energy_after":38,"food_after":57,"from":{"x":1,"y":6},"kind":"harvest","round":1,"to":null,"txid":"20279557bc398454903bea880e92c5a9cbea1dd24afa832cdca6cac6aca29885"},{"agent":4,"amount":8,"desc":"harvest 8 at (6,6)","energy_after":38,"food_after":42,"from":{"x":6,"y":6},"kind":"harvest","round":1,"to":null,"txid":"36d4492facee1df14f49adb60e0d10426065fc656bc44e8a187c710572365986"},{"agent":5,"amount":8,"desc":"harvest 8 at (3,4)","energy_after":38,"food_after":45,"from":{"x":3,"y":4},"kind":"harvest","round":1,"to":null,"txid":"e1e9f94d6295c9caf296fb471d3ba8314642b685111568693340fe0942f938a4"},{"agent":6,"amount":8,"desc":"harvest 8 at (4,2)","energy_after":38,"food_after":26,"from":{"x":4,"y":2},"kind":"harvest","round":1,"to":null,"txid":"a329ef6384f06877f2456f782fb949daadaf294b53ce740cda5a8d0f39031e1e"},{"agent":1,"amount":8,"desc":"harvest 8 at (1,1)","energy_after":46,"food_after":34,"from":{"x":1,"y":1},"kind":"harvest","round":2,"to":null,"txid":"e62c4c78055c97a89041252921f2536e9cc780d367e1076aa09110036cef875a"},{"agent":2,"amount":0,"desc":"move (6,1) -> (5,1)","energy_after":37,"food_after":27,"from":{"x":6,"y":1},"kind":"move","round":2,"to":{"x":5,"y":1},"txid":"e4a23c87af9b3dba29f316ccb652e40cdc0dd4439559f1e7739123c3e41ee559"},{"agent":3,"amount":8,"desc":"harvest 8 at (1,6)","energy_after":46,"food_after":49,"from":{"x":1,"y":6},"kind":"harvest","round":2,"to":null,"txid":"bf99cd92330bf87cf5c487d57855a50a46f1b4d01ee77af1a28fbe9b2056f78f"},{"agent":4,"amount":8,"desc":"harvest 8 at (6,6)","energy_after":46,"food_after":34,"from":{"x":6,"y":6},"kind":"harvest","round":2,"to":null,"txid":"a135e865c3279d3bd4a5639207ed40ed11342f056fbec1109ad42df4bcd02581"},{"agent":5,"amount":8,"desc":"harvest 8 at (3,4)","energy_after":46,"food_after":37,"from":{"x":3,"y":4},"kind":"harvest","round":2,"to":null,"txid":"c038fabd4557f6b2540fbc3ecfc06a4ed3ca1100417027163d8f7e71849b8e66"},{"agent":6,"amount":0,"desc":"move (4,2) -> (3,2)","energy_after":37,"food_after":26,"from":{"x":4,"y":2},"kind":"move","round":2,"to":{"x":3,"y":2},"txid":"270537d08af79d7a4ca24d2dde7e50a18b730d7e87f3b0fc411d238bcca4a283"},{"agent":1,"amount":8,"desc":"harvest 8 at (1,1)","energy_after":54,"food_after":26,"from":{"x":1,"y":1},"kind":"harvest","round":3,"to":null,"txid":"4992dd7952ad6bb946fe0284fd9e8b42eec1303ccc84100991eabd19d1a85ab2"},{"agent":2,"amount":8,"desc":"harvest 8 at (5,1)","energy_after":45,"food_after":70,"from":{"x":5,"y":1},"kind":"harvest","round":3,"to":null,"txid":"4d9c42b57a97231d824f3e57374e2b11ee05ee1db4aa5139efd6cd5638a79ba4"},{"agent":3,"amount":8,"desc":"harvest 8 at (1,6)","energy_after":54,"food_after":41,"from":{"x":1,"y":6},"kind":"harvest","round":3,"to":null,"txid":"d86d0aa0ce5c13594e8a3670df4cca7c83c0923de109d6b8b419e8227703caa3"},{"agent":4,"amount":8,"desc":"harvest 8 at (6,6)","energy_after":54,"food_after":26,"from":{"x":6,"y":6},"kind":"harvest","round":3,"to":null,"txid":"8f0c10721f147d5fd046f21da546858e89dba7c3034ec9497dc371b8fd021f43"},{"agent":5,"amount":8,"desc":"harvest 8 at (3,4)","energy_after":54,"food_after":29,"from":{"x":3,"y":4},"kind":"harvest","round":3,"to":null,"txid":"78cb49f05063b772484feff3cb147488c66d3caf35c8f06df2616eb305343589"},{"agent":6,"amount":8,"desc":"harvest 8 at (3,2)","energy_after":45,"food_after":69,"from":{"x":3,"y":2},"kind":"harvest","round":3,"to":null,"txid":"5ae2640ec793f84b86fb7108244ea451b8bfd9a72be362e8dc11f8bddaf6b5d5"},{"agent":1,"amount":0,"desc":"move (1,1) -> (1,2)","energy_after":53,"food_after":26,"from":{"x":1,"y":1},"kind":"move","round":4,"to":{"x":1,"y":2},"txid":"562f6afa79fa0fbc98c60c19a9dceeb2c6982a2666bb5c264185ca0e232894ca"},{"agent":2,"amount":8,"desc":"harvest 8 at (5,1)","energy_after":53,"food_after":62,"from":{"x":5,"y":1},"kind":"harvest","round":4,"to":null,"txid":"eea2cb9af8fe9af9931a03b937c2d23c28568183cc0c692f358d18f2a340c513"},{"agent":3,"amount":8,"desc":"harvest 8 at (1,6)","energy_after":62,"food_after":33,"from":{"x":1,"y":6},"kind":"harvest","round":4,"to":null,"txid":"a9cdeec652d5eb67af239debd8b88f059cc3fc1cd44ef692ed54859de4c36394"},{"agent":4,"amount":0,"desc":"move (6,6) -> (6,7)","energy_after":53,"food_after":26,"from":{"x":6,"y":6},"kind":"move","round":4,"to":{"x":6,"y":7},"txid":"7ec3b42a291762ba1c478c37cdd3633a8690e65132445a0c1fbdf4fd8e9de1a4"},{"agent":5,"amount":8,"desc":"harvest 8 at (3,4)","energy_after":62,"food_after":21,"from":{"x":3,"y":4},"kind":"harvest","round":4,"to":null,"txid":"09a6aa2cacfa6e3143d99a3c4e6a59caba228934205d949a5877d5fa318d7c75"},{"agent":6,"amount":8,"desc":"harvest 8 at (3,2)","energy_after":53,"food_after":61,"from":{"x":3,"y":2},"kind":"harvest","round":4,"to":null,"txid":"c0b26eeba2768adafb0f1b7fcd85ab3a5a03614f00b4766d7233598d802d4d59"},{"agent":1,"amount":8,"desc":"harvest 8 at (1,2)","energy_after":61,"food_after":55,"from":{"x":1,"y":2},"kind":"harvest","round":5,"to":null,"txid":"e582b3066168f8b347e02984e0ca30d67fb2ee5ea0e80b088863a9d0dc607e52"},{"agent":2,"amount":8,"desc":"harvest 8 at (5,1)","energy_after":61,"food_after":54,"from":{"x":5,"y":1},"kind":"harvest","round":5,"to":null,"txid":"344763477443d3d972dbe03f1985af5b557c73be67245ea766ed03a54855a896"},{"agent":3,"amount":8,"desc":"harvest 8 at (1,6)","energy_after":70,"food_after":25,"from":{"x":1,"y":6},"kind":"harvest","round":5,"to":null,"txid":"0ce038487ee505b92c97b5661ec8619462909eb8917a31f96f1e4f18e114e91c"},{"agent":4,"amount":8,"desc":"harvest 8 at (6,7)","energy_after":61,"food_after":55,"from":{"x":6,"y":7},"kind":"harvest","round":5,"to":null,"txid":"6105ea4ab9b516f5f6ca0f09b382dd29f90c39fc9c50f6f20692b649370c095b"},{"agent":5,"amount":0,"desc":"move (3,4) -> (3,5)","energy_after":61,"food_after":21,"from":{"x":3,"y":4},"kind":"move","round":5,"to":{"x":3,"y":5},"txid":"a82db1e0e7a589d4e78775a2eb5d33888d63fae919255a7a00a9e214365a0072"},{"agent":6,"amount":8,"desc":"harvest 8 at (3,2)","energy_after":61,"food_after":53,"from":{"x":3,"y":2},"kind":"harvest","round":5,"to":null,"txid":"d06ac5570a63f0a0a1eb64dfa99d15811a2822cccc18528b4ae59ab47d468401"},{"agent":1,"amount":8,"desc":"harvest 8 at (1,2)","energy_after":69,"food_after":47,"from":{"x":1,"y":2},"kind":"harvest","round":6,"to":null,"txid":"5500e8e58dba08862826d0faa6886047ced16bd211f014d74df8c8e69f766064"},{"agent":2,"amount":8,"desc":"harvest 8 at (5,1)","energy_after":69,"food_after":46,"from":{"x":5,"y":1},"kind":"harvest","round":6,"to":null,"txid":"adc7281baecaa69c499e9d11818a0a4d0f4588d05779c3eea6e14a93f25523e3"},{"agent":3,"amount":0,"desc":"move (1,6) -> (1,7)","energy_after":69,"food_after":25,"from":{"x":1,"y":6},"kind":"move","round":6,"to":{"x":1,"y":7},"txid":"94cba79a2004cda884a28ee21c44187e5f0aceb38935c65484be66174f0ccc80"},{"agent":4,"amount":8,"desc":"harvest 8 at (6,7)","energy_after":69,"food_after":47,"from":{"x":6,"y":7},"kind":"harvest","round":6,"to":null,"txid":"f9aca7afe8b61796b31fc783188b2694e7b4f1b6a734309a38c887807802367d"},{"agent":5,"amount":8,"desc":"harvest 8 at (3,5)","energy_after":69,"food_after":58,"from":{"x":3,"y":5},"kind":"harvest","round":6,"to":null,"txid":"75559b2f3d41cdeda1b1d770284691148eb5b5ffae13b76458870e0123b0d419"},{"agent":6,"amount":8,"desc":"harvest 8 at (3,2)","energy_after":69,"food_after":45,"from":{"x":3,"y":2},"kind":"harvest","round":6,"to":null,"txid":"39f56e005588807843ae22f4d65d4ec812088095093e6754fb9c1895a01ede01"},{"agent":1,"amount":8,"desc":"harvest 8 at (1,2)","energy_after":77,"food_after":39,"from":{"x":1,"y":2},"kind":"harvest","round":7,"to":null,"txid":"aa8a0086e481c7afa64b79e0cd8ce1a3883302456f910a73a45a459714576c55"},{"agent":2,"amount":8,"desc":"harvest 8 at (5,1)","energy_after":77,"food_after":38,"from":{"x":5,"y":1},"kind":"harvest","round":7,"to":null,"txid":"48845e8750ea82a30ae87ee1cfabda56af10e3435959361bafb83f011d4d6468"},{"agent":3,"amount":8,"desc":"harvest 8 at (1,7)","energy_after":77,"food_after":70,"from":{"x":1,"y":7},"kind":"harvest","round":7,"to":null,"txid":"e4a8ef772834b3299694169df4b2daba8eb2e704c7801d66cdd449a725ea3ae5"},{"agent":4,"amount":8,"desc":"harvest 8 at (6,7)","energy_after":77,"food_after":39,"from":{"x":6,"y":7},"kind":"harvest","round":7,"to":null,"txid":"0ea26c79a7c3350977d7f14bf25001111c0c7814353b3da04d2ffca7a7cd85cf"},{"agent":5,"amount":8,"desc":"harvest 8 at (3,5)","energy_after":77,"food_after":50,"from":{"x":3,"y":5},"kind":"harvest","round":7,"to":null,"txid":"6ebec3aaf321dcfce118eb29d69caa9bf52be2ad54cc4a38ebbaf73b3458f5dc"},{"agent":6,"amount":8,"desc":"harvest 8 at (3,2)","energy_after":77,"food_after":37,"from":{"x":3,"y":2},"kind":"harvest","round":7,"to":null,"txid":"3bb827e3a8a839ffbc4299249301f43c97fcffdf52d7e6e94951b0c84a2383ce"},{"agent":1,"amount":8,"desc":"harvest 8 at (1,2)","energy_after":85,"food_after":31,"from":{"x":1,"y":2},"kind":"harvest","round":8,"to":null,"txid":"2dcd06aa5b420ea81115ca5c7340f308f03da93179c9a7b581a7b084818293a6"},{"agent":2,"amount":8,"desc":"harvest 8 at (5,1)","energy_after":85,"food_after":30,"from":{"x":5,"y":1},"kind":"harvest","round":8,"to":null,"txid":"d356da5e9a07cebecab5a8a86b4eb50bafb3d2e885766ef35ec55ced33eaec91"},{"agent":3,"amount":8,"desc":"harvest 8 at (1,7)","energy_after":85,"food_after":62,"from":{"x":1,"y":7},"kind":"harvest","round":8,"to":null,"txid":"4548a17a13f9a4af4b199502a499f095ec62b24b90ffd7a216430d2970e3684d"},{"agent":4,"amount":8,"desc":"harvest 8 at (6,7)","energy_after":85,"food_after":31,"from":{"x":6,"y":7},"kind":"harvest","round":8,"to":null,"txid":"89796b69e50de771208805ad86994b1fa1f104c691cd524ee2df3a9b12994046"},{"agent":5,"amount":8,"desc":"harvest 8 at (3,5)","energy_after":85,"food_after":42,"from":{"x":3,"y":5},"kind":"harvest","round":8,"to":null,"txid":"69adfb0e682c9c2c5bc762fb7ca665f0a86f2cbb55deaa94d2516ffd1a3383c9"},{"agent":6,"amount":8,"desc":"harvest 8 at (3,2)","energy_after":85,"food_after":29,"from":{"x":3,"y":2},"kind":"harvest","round":8,"to":null,"txid":"10d86946232bc5b6bb0dbe132f2b07288e4c1fc77ef44b26875058f4f7322d81"}],"initial_agents":[{"covid":"c11b5a8c42939465034b96a7c2f26d3fe3288829a70de83366fb99ec615b3985","energy":30,"id":1,"x":1,"y":1},{"covid":"1159e2c55f5c680ecebe471b0e49426d43cef64e5339e5ebd8782a389bf2d5a0","energy":30,"id":2,"x":6,"y":1},{"covid":"c199ace861795301b230db8f53ced20007d0fb96578385753eceb81c61c416f1","energy":30,"id":3,"x":1,"y":6},{"covid":"fa1f5b8f0b4176e3d67fdf6f589460c99ff45cdcdd6daf0887a9064de50b95c1","energy":30,"id":4,"x":6,"y":6},{"covid":"d95527bf44b0e6c69cb7c2414d6f4e11371fc9c48ed0ba471801ea7b012ab25e","energy":30,"id":5,"x":3,"y":4},{"covid":"90ff191d9b563404ebe36e9c59487402399649efa4d14b58a3c1eb7fd4fb3e89","energy":30,"id":6,"x":4,"y":2}],"initial_cells":[{"food":30,"x":0,"y":0},{"food":37,"x":1,"y":0},{"food":44,"x":2,"y":0},{"food":51,"x":3,"y":0},{"food":58,"x":4,"y":0},{"food":65,"x":5,"y":0},{"food":72,"x":6,"y":0},{"food":79,"x":7,"y":0},{"food":43,"x":0,"y":1},{"food":50,"x":1,"y":1},{"food":57,"x":2,"y":1},{"food":64,"x":3,"y":1},{"food":71,"x":4,"y":1},{"food":78,"x":5,"y":1},{"food":35,"x":6,"y":1},{"food":42,"x":7,"y":1},{"food":56,"x":0,"y":2},{"food":63,"x":1,"y":2},{"food":70,"x":2,"y":2},{"food":77,"x":3,"y":2},{"food":34,"x":4,"y":2},{"food":41,"x":5,"y":2},{"food":48,"x":6,"y":2},{"food":55,"x":7,"y":2},{"food":69,"x":0,"y":3},{"food":76,"x":1,"y":3},{"food":33,"x":2,"y":3},{"food":40,"x":3,"y":3},{"food":47,"x":4,"y":3},{"food":54,"x":5,"y":3},{"food":61,"x":6,"y":3},{"food":68,"x":7,"y":3},{"food":32,"x":0,"y":4},{"food":39,"x":1,"y":4},{"food":46,"x":2,"y":4},{"food":53,"x":3,"y":4},{"food":60,"x":4,"y":4},{"food":67,"x":5,"y":4},{"food":74,"x":6,"y":4},{"food":31,"x":7,"y":4},{"food":45,"x":0,"y":5},{"food":52,"x":1,"y":5},{"food":59,"x":2,"y":5},{"food":66,"x":3,"y":5},{"food":73,"x":4,"y":5},{"food":30,"x":5,"y":5},{"food":37,"x":6,"y":5},{"food":44,"x":7,"y":5},{"food":58,"x":0,"y":6},{"food":65,"x":1,"y":6},{"food":72,"x":2,"y":6},{"food":79,"x":3,"y":6},{"food":36,"x":4,"y":6},{"food":43,"x":5,"y":6},{"food":50,"x":6,"y":6},{"food":57,"x":7,"y":6},{"food":71,"x":0,"y":7},{"food":78,"x":1,"y":7},{"food":35,"x":2,"y":7},{"food":42,"x":3,"y":7},{"food":49,"x":4,"y":7},{"food":56,"x":5,"y":7},{"food":63,"x":6,"y":7},{"food":70,"x":7,"y":7}],"network":"testnet-10","size":8,"world_covid":"c294e2a7b6b9e4c428a21de270799722d6b516f23fbbe8794cc955044ebb2768","world_genesis_txid":"2fc60e017a3eb2fd98e071cff537d91a26882905d3c103416980a91f72d9cf0f"}</script>
+<script>
+const LOG = JSON.parse(document.getElementById('worldlog').textContent);
+const EXPLORER = "https://tn10.kaspa.stream/transactions";
+const SIZE = LOG.size;
+const COLORS = ['#3987e5', '#d95926', '#c98500', '#d55181', '#9085e9', '#e66767'];
+const RAMP_LO = [21, 26, 23], RAMP_HI = [79, 208, 127];
+const FOOD_CAP = 100;
+
+let cells, agents, cursor, playing = false, speed = 500, flash = null;
+
+function reset() {
+  cells = LOG.initial_cells.map((c) => ({ ...c }));
+  agents = LOG.initial_agents.map((a) => ({ ...a }));
+  cursor = 0;
+  flash = null;
+  document.getElementById('feed').innerHTML = '';
+  renderAll();
+}
+
+const map = document.getElementById('map');
+const ctx = map.getContext('2d');
+
+function renderMap() {
+  const cs = map.width / SIZE;
+  for (const c of cells) {
+    const t = Math.min(1, c.food / FOOD_CAP);
+    const r = RAMP_LO[0] + (RAMP_HI[0] - RAMP_LO[0]) * t;
+    const g = RAMP_LO[1] + (RAMP_HI[1] - RAMP_LO[1]) * t;
+    const b = RAMP_LO[2] + (RAMP_HI[2] - RAMP_LO[2]) * t;
+    ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+    ctx.fillRect(c.x * cs + 1, c.y * cs + 1, cs - 2, cs - 2);
+    ctx.fillStyle = t > 0.55 ? 'rgba(10,13,11,0.7)' : 'rgba(238,242,238,0.45)';
+    ctx.font = `${cs * 0.17}px ui-monospace, monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(c.food, c.x * cs + cs * 0.08, c.y * cs + cs * 0.22);
+  }
+  if (flash) {
+    ctx.strokeStyle = 'rgba(85,212,136,0.9)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(flash.x * cs + 3, flash.y * cs + 3, cs - 6, cs - 6);
+  }
+  for (const a of agents) {
+    const cx = a.x * cs + cs / 2, cy = a.y * cs + cs / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cs * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS[(a.id - 1) % COLORS.length];
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0a0d0b';
+    ctx.stroke();
+    ctx.fillStyle = '#0a0d0b';
+    ctx.font = `700 ${cs * 0.3}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(a.id, cx, cy + 1);
+    ctx.textBaseline = 'alphabetic';
+  }
+}
+
+function renderPanels() {
+  const rows = agents.map((a) =>
+    `<tr><td><span class="chip" style="background:${COLORS[(a.id - 1) % COLORS.length]}"></span>agent ${a.id}</td>` +
+    `<td>(${a.x},${a.y})</td><td>${a.energy} ⚡</td></tr>`
+  ).join('');
+  document.querySelector('#roster tbody').innerHTML = rows;
+  document.getElementById('progress').textContent =
+    cursor >= LOG.events.length ? `run complete — ${LOG.events.length} txs` : `tx ${cursor} / ${LOG.events.length}`;
+  document.getElementById('legendAgents').textContent = `numbered dots = agent covenants (${agents.length})`;
+}
+
+function renderAll() { renderMap(); renderPanels(); }
+
+function applyNext() {
+  if (cursor >= LOG.events.length) { setPlaying(false); return; }
+  const e = LOG.events[cursor++];
+  const a = agents.find((x) => x.id === e.agent);
+  if (e.kind === 'harvest') {
+    const c = cells.find((c) => c.x === e.from.x && c.y === e.from.y);
+    c.food = e.food_after;
+    a.energy = e.energy_after;
+    flash = { x: e.from.x, y: e.from.y };
+  } else {
+    a.x = e.to.x;
+    a.y = e.to.y;
+    a.energy = e.energy_after;
+    flash = { x: e.to.x, y: e.to.y };
+  }
+  const li = document.createElement('li');
+  li.className = 'new';
+  li.innerHTML = `<span class="r">r${e.round}</span> agent ${e.agent} ${e.desc} · <a href="${EXPLORER}/${e.txid}" target="_blank" rel="noopener">${e.txid.slice(0, 10)}…</a>`;
+  const feed = document.getElementById('feed');
+  feed.querySelectorAll('.new').forEach((n) => n.classList.remove('new'));
+  feed.prepend(li);
+  renderAll();
+}
+
+let timer = null;
+function setPlaying(p) {
+  playing = p;
+  document.getElementById('playBtn').textContent = playing ? '❚❚ Pause' : (cursor >= LOG.events.length ? '⟲ Replay' : '▶ Replay');
+  clearInterval(timer);
+  if (playing) timer = setInterval(applyNext, speed);
+}
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (cursor >= LOG.events.length) reset();
+  setPlaying(!playing);
+});
+document.getElementById('restart').addEventListener('click', () => { reset(); setPlaying(true); });
+const spd = { spd1: 500, spd2: 160, spd3: 0 };
+for (const [id, ms] of Object.entries(spd)) {
+  document.getElementById(id).addEventListener('click', () => {
+    document.querySelectorAll('.controls button').forEach((b) => { if (b.id.startsWith('spd')) b.classList.remove('on'); });
+    document.getElementById(id).classList.add('on');
+    if (ms === 0) {
+      while (cursor < LOG.events.length) applyNext();
+    } else {
+      speed = ms;
+      if (playing) setPlaying(true);
+    }
+  });
+}
+
+document.getElementById('worldline').innerHTML =
+  `world covenant <a href="${EXPLORER}/${LOG.world_genesis_txid}" target="_blank" rel="noopener">${LOG.world_covid}</a> · 64 cells minted in one tx · ${LOG.events.length} game actions`;
+
+document.getElementById('spd1').classList.add('on');
+reset();
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);
+</script>
+</body>
+</html>

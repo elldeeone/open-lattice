@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Lattice — Live World Replay (testnet-10)</title>
+<style>
+  :root {
+    --page: #0a0d0b;
+    --panel: #141816;
+    --panel-2: #191e1b;
+    --ink: #eef2ee;
+    --ink-2: #a7b0a9;
+    --muted: #6e7770;
+    --line: #262b27;
+    --accent: #55d488;
+    --critical: #d03b3b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  html { background: var(--page); }
+  body { background: var(--page); color: var(--ink); font-family: var(--sans); margin: 0; padding: 0 20px 40px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+
+  header { padding: 26px 0 14px; }
+  .masthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+  h1 { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: 0.14em; margin: 0; text-wrap: balance; }
+  h1 .glyph { color: var(--accent); }
+  .sub { font-family: var(--mono); font-size: 12px; color: var(--ink-2); letter-spacing: 0.04em; }
+  .worldline { margin-top: 10px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; }
+  .worldline a { color: var(--accent); text-decoration: none; }
+  .worldline a:hover { text-decoration: underline; }
+
+  .controls { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls .spacer { flex: 1; }
+  .progress { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+  button {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.03em; color: var(--ink-2);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 7px 12px; cursor: pointer;
+  }
+  button:hover { color: var(--ink); border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button.on { color: var(--page); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+  button.play { min-width: 92px; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; margin-top: 16px; }
+  @media (max-width: 880px) { main { grid-template-columns: 1fr; } }
+
+  .mapbox { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .mapbox canvas { width: 100%; height: auto; display: block; border-radius: 3px; }
+  .maplegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+  .maplegend .cellsw { display: inline-block; width: 26px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, #151a17, #4fd07f); margin-right: 5px; vertical-align: -1px; }
+
+  .rail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+  .card h2 { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; }
+  td { padding: 5px 0 5px 8px; border-top: 1px solid var(--line); color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; }
+  td:first-child { text-align: left; padding-left: 0; color: var(--ink); }
+  tr:first-child td { border-top: 0; }
+  .chip { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: -1px; }
+
+  .feed { list-style: none; margin: 0; padding: 0; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; max-height: 300px; overflow-y: auto; }
+  .feed li { padding: 4px 0; border-top: 1px solid var(--line); color: var(--ink-2); }
+  .feed li:first-child { border-top: 0; }
+  .feed li.new { color: var(--ink); }
+  .feed .r { color: var(--muted); }
+  .feed a { color: var(--accent); text-decoration: none; }
+  .feed a:hover { text-decoration: underline; }
+
+  .explainer { margin-top: 16px; }
+  .explainer .card { padding: 16px 18px; }
+  .explainer p { font-size: 13.5px; line-height: 1.65; color: var(--ink-2); max-width: 72ch; margin: 0 0 10px; }
+  .explainer p:last-child { margin-bottom: 0; }
+  .explainer b { color: var(--ink); font-weight: 600; }
+  .explainer code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--panel-2); padding: 1px 5px; border-radius: 3px; }
+  .explainer a { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) { .flash { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="masthead">
+      <h1><span class="glyph">▚</span> OPEN LATTICE · LIVE WORLD</h1>
+      <span class="sub">a real covenant world on Kaspa testnet-10 — every event below is a mined transaction</span>
+    </div>
+    <div class="worldline" id="worldline"></div>
+    <div class="controls">
+      <button id="playBtn" class="play">▶ Replay</button>
+      <button id="spd1">1×</button>
+      <button id="spd2">3×</button>
+      <button id="spd3">end</button>
+      <button id="restart">⟲ Restart</button>
+      <span class="spacer"></span>
+      <span class="progress" id="progress"></span>
+    </div>
+  </header>
+
+  <main>
+    <div class="mapbox">
+      <canvas id="map" width="1024" height="1024"></canvas>
+      <div class="maplegend">
+        <span><span class="cellsw"></span>cell food (each cell = one covenant UTXO)</span>
+        <span id="legendAgents"></span>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="card">
+        <h2>Agents</h2>
+        <table id="roster"><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Transaction feed</h2>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </div>
+  </main>
+
+  <div class="explainer">
+    <div class="card">
+      <p><b>What you're watching.</b> An 8×8 world where every cell is a covenant UTXO on Kaspa
+      testnet-10, minted in a single genesis transaction under one world covenant id. The six agents are
+      independently deployed contracts that joined the world and play by <b>cell-enforced physics</b>:
+      harvesting is refused below a quota floor, so agents migrate when they exhaust a cell. Each event in
+      the feed links to the real mined transaction. Each round's six actions touch disjoint neighborhoods and
+      were submitted <b>concurrently</b> — accepted together in ~43&nbsp;ms, because there is no global state
+      object to contend on.</p>
+      <p>The world was built with <a href="https://github.com/michaelsutton/argent">Argent</a>, an actor
+      language for Kaspa covenants. Game design &amp; economy tuning: <a href="./">the Season&nbsp;0
+      simulator</a>. Code: <a href="https://github.com/elldeeone/argent-playground/tree/open-lattice-season0">open-lattice-season0</a>
+      (including <code>cargo run --bin play</code> — a client where your keystrokes become transactions in
+      this world).</p>
+    </div>
+  </div>
+</div>
+
+<script id="worldlog" type="application/json"><!--WORLD_LOG--></script>
+<script>
+const LOG = JSON.parse(document.getElementById('worldlog').textContent);
+const EXPLORER = "https://tn10.kaspa.stream/transactions";
+const SIZE = LOG.size;
+const COLORS = ['#3987e5', '#d95926', '#c98500', '#d55181', '#9085e9', '#e66767'];
+const RAMP_LO = [21, 26, 23], RAMP_HI = [79, 208, 127];
+const FOOD_CAP = 100;
+
+let cells, agents, cursor, playing = false, speed = 500, flash = null;
+
+function reset() {
+  cells = LOG.initial_cells.map((c) => ({ ...c }));
+  agents = LOG.initial_agents.map((a) => ({ ...a }));
+  cursor = 0;
+  flash = null;
+  document.getElementById('feed').innerHTML = '';
+  renderAll();
+}
+
+const map = document.getElementById('map');
+const ctx = map.getContext('2d');
+
+function renderMap() {
+  const cs = map.width / SIZE;
+  for (const c of cells) {
+    const t = Math.min(1, c.food / FOOD_CAP);
+    const r = RAMP_LO[0] + (RAMP_HI[0] - RAMP_LO[0]) * t;
+    const g = RAMP_LO[1] + (RAMP_HI[1] - RAMP_LO[1]) * t;
+    const b = RAMP_LO[2] + (RAMP_HI[2] - RAMP_LO[2]) * t;
+    ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+    ctx.fillRect(c.x * cs + 1, c.y * cs + 1, cs - 2, cs - 2);
+    ctx.fillStyle = t > 0.55 ? 'rgba(10,13,11,0.7)' : 'rgba(238,242,238,0.45)';
+    ctx.font = `${cs * 0.17}px ui-monospace, monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText(c.food, c.x * cs + cs * 0.08, c.y * cs + cs * 0.22);
+  }
+  if (flash) {
+    ctx.strokeStyle = 'rgba(85,212,136,0.9)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(flash.x * cs + 3, flash.y * cs + 3, cs - 6, cs - 6);
+  }
+  for (const a of agents) {
+    const cx = a.x * cs + cs / 2, cy = a.y * cs + cs / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cs * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = COLORS[(a.id - 1) % COLORS.length];
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#0a0d0b';
+    ctx.stroke();
+    ctx.fillStyle = '#0a0d0b';
+    ctx.font = `700 ${cs * 0.3}px ui-monospace, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(a.id, cx, cy + 1);
+    ctx.textBaseline = 'alphabetic';
+  }
+}
+
+function renderPanels() {
+  const rows = agents.map((a) =>
+    `<tr><td><span class="chip" style="background:${COLORS[(a.id - 1) % COLORS.length]}"></span>agent ${a.id}</td>` +
+    `<td>(${a.x},${a.y})</td><td>${a.energy} ⚡</td></tr>`
+  ).join('');
+  document.querySelector('#roster tbody').innerHTML = rows;
+  document.getElementById('progress').textContent =
+    cursor >= LOG.events.length ? `run complete — ${LOG.events.length} txs` : `tx ${cursor} / ${LOG.events.length}`;
+  document.getElementById('legendAgents').textContent = `numbered dots = agent covenants (${agents.length})`;
+}
+
+function renderAll() { renderMap(); renderPanels(); }
+
+function applyNext() {
+  if (cursor >= LOG.events.length) { setPlaying(false); return; }
+  const e = LOG.events[cursor++];
+  const a = agents.find((x) => x.id === e.agent);
+  if (e.kind === 'harvest') {
+    const c = cells.find((c) => c.x === e.from.x && c.y === e.from.y);
+    c.food = e.food_after;
+    a.energy = e.energy_after;
+    flash = { x: e.from.x, y: e.from.y };
+  } else {
+    a.x = e.to.x;
+    a.y = e.to.y;
+    a.energy = e.energy_after;
+    flash = { x: e.to.x, y: e.to.y };
+  }
+  const li = document.createElement('li');
+  li.className = 'new';
+  li.innerHTML = `<span class="r">r${e.round}</span> agent ${e.agent} ${e.desc} · <a href="${EXPLORER}/${e.txid}" target="_blank" rel="noopener">${e.txid.slice(0, 10)}…</a>`;
+  const feed = document.getElementById('feed');
+  feed.querySelectorAll('.new').forEach((n) => n.classList.remove('new'));
+  feed.prepend(li);
+  renderAll();
+}
+
+let timer = null;
+function setPlaying(p) {
+  playing = p;
+  document.getElementById('playBtn').textContent = playing ? '❚❚ Pause' : (cursor >= LOG.events.length ? '⟲ Replay' : '▶ Replay');
+  clearInterval(timer);
+  if (playing) timer = setInterval(applyNext, speed);
+}
+
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (cursor >= LOG.events.length) reset();
+  setPlaying(!playing);
+});
+document.getElementById('restart').addEventListener('click', () => { reset(); setPlaying(true); });
+const spd = { spd1: 500, spd2: 160, spd3: 0 };
+for (const [id, ms] of Object.entries(spd)) {
+  document.getElementById(id).addEventListener('click', () => {
+    document.querySelectorAll('.controls button').forEach((b) => { if (b.id.startsWith('spd')) b.classList.remove('on'); });
+    document.getElementById(id).classList.add('on');
+    if (ms === 0) {
+      while (cursor < LOG.events.length) applyNext();
+    } else {
+      speed = ms;
+      if (playing) setPlaying(true);
+    }
+  });
+}
+
+document.getElementById('worldline').innerHTML =
+  `world covenant <a href="${EXPLORER}/${LOG.world_genesis_txid}" target="_blank" rel="noopener">${LOG.world_covid}</a> · 64 cells minted in one tx · ${LOG.events.length} game actions`;
+
+document.getElementById('spd1').classList.add('on');
+reset();
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);
+</script>
+</body>
+</html>
